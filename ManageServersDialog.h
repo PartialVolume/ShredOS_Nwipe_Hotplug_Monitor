@@ -64,4 +64,5 @@ private:
     int m_scanTotal = 0;
     int m_scanCompleted = 0;
     int m_scanFoundCount = 0;
+    QHash<QString, QString> m_resolvedIpCache;
 };
