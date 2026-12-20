@@ -1,6 +1,8 @@
 #include "ManageServersDialog.h"
 #include "ConfigManager.h"
 
+#include <QHostInfo>
+#include <QHostAddress>
 #include <QAbstractSocket>
 #include <QByteArray>
 #include <QDialogButtonBox>
@@ -360,16 +362,65 @@ void ManageServersDialog::finishSingleProbe(QTcpSocket* sock, const QString& ip,
 
 void ManageServersDialog::refreshListWidget() {
     m_listWidget->clear();
+
     for (size_t i = 0; i < m_draftServers.size(); ++i) {
         const ServerInfo& s = m_draftServers[i];
         const QString label = s.name.empty()
-            ? QString("srv-%1").arg(static_cast<int>(i) + 1, 2, 10, QChar('0'))
-            : QString::fromStdString(s.name);
+        ? QString("srv-%1").arg(static_cast<int>(i) + 1, 2, 10, QChar('0'))
+        : QString::fromStdString(s.name);
+        const QString hostStr = QString::fromStdString(s.hostname);
+
+        QHostAddress parsedAddr;
+        if (parsedAddr.setAddress(hostStr)) {
+            // Already an IP address; no lookup needed
+            m_listWidget->addItem(QString("%1  ->  %2:%3").arg(label, hostStr).arg(s.port));
+            continue;
+        }
+
+        // Check if we already resolved this hostname
+        auto cachedIt = m_resolvedIpCache.constFind(hostStr);
+        if (cachedIt != m_resolvedIpCache.constEnd()) {
+            m_listWidget->addItem(
+                QString("%1  ->  %2 (%3):%4").arg(label, hostStr, cachedIt.value()).arg(s.port)
+            );
+            continue;
+        }
+
+        // Add placeholder row immediately
+        const int row = static_cast<int>(i);
         m_listWidget->addItem(
-            QString("%1  ->  %2:%3")
-                .arg(label)
-                .arg(QString::fromStdString(s.hostname))
-                .arg(s.port)
+            QString("%1  ->  %2 (resolving...):%3").arg(label, hostStr).arg(s.port)
         );
+
+        // Fire non-blocking async DNS/mDNS lookup
+        const int port = s.port;
+        QHostInfo::lookupHost(hostStr, this, [this, row, label, hostStr, port](const QHostInfo& hostInfo) {
+            QString ipStr = "unresolved";
+            if (hostInfo.error() == QHostInfo::NoError) {
+                for (const QHostAddress& addr : hostInfo.addresses()) {
+                    if (addr.protocol() == QAbstractSocket::IPv4Protocol) {
+                        ipStr = addr.toString();
+                        break;
+                    }
+                }
+                if (ipStr == "unresolved" && !hostInfo.addresses().isEmpty()) {
+                    ipStr = hostInfo.addresses().first().toString();
+                }
+            }
+
+            m_resolvedIpCache.insert(hostStr, ipStr);
+
+            // Make sure the row still exists and matches the same server
+            if (row >= 0 && row < m_listWidget->count() && row < static_cast<int>(m_draftServers.size())) {
+                const ServerInfo& current = m_draftServers[row];
+                if (QString::fromStdString(current.hostname) == hostStr && current.port == port) {
+                    if (QListWidgetItem* item = m_listWidget->item(row)) {
+                        item->setText(
+                            QString("%1  ->  %2 (%3):%4").arg(label, hostStr, ipStr).arg(port)
+                        );
+                    }
+                }
+            }
+        });
     }
 }
