@@ -9,6 +9,7 @@
 #include <Qt>
 #include <unordered_map>
 #include <vector>
+#include "DatabaseManager.h"
 
 class QAction;
 class QEvent;
@@ -52,6 +53,7 @@ private slots:
     void onApplicationStateChanged(Qt::ApplicationState state);
     void openManageServersDialog();
     void openPreferencesDialog();
+    void openHistoryDialog();
     void onCellSelected(const QString& name);
     void onCellStatusChanged(const QString& name);
     void onCellHovered(const QString& name, const QRect& globalRect);
@@ -73,6 +75,10 @@ private:
     void refreshSummaryCounts();
     void syncWorkerSnapshot();
     void refreshDetailBar();
+    void initDatabaseOnStartup();
+    bool openConfiguredDatabase(const QString& dbPath, bool allowPrompt);
+
+    DatabaseManager m_db;
 
     int m_columns = 10;
     QString m_serversConfigPath;

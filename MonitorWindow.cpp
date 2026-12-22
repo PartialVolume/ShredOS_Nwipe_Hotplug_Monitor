@@ -6,6 +6,7 @@
 #include "ServerPollWorker.h"
 #include "StatusTooltipPopup.h"
 #include "HelpDialog.h"
+#include "HistoryDialog.h"
 
 #include <QAction>
 #include <QApplication>
@@ -32,6 +33,9 @@
 #include <QWidget>
 #include <algorithm>
 #include <cmath>
+#include <QFileInfo>
+#include <QMessageBox>
+#include <QPushButton>
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -64,6 +68,9 @@ MonitorWindow::MonitorWindow(
     QAction* preferencesAction = fileMenu->addAction("&Preferences...");
     connect(preferencesAction, &QAction::triggered, this, &MonitorWindow::openPreferencesDialog);
 
+    QAction* historyAction = fileMenu->addAction("&History && Archives...");
+    connect(historyAction, &QAction::triggered, this, &MonitorWindow::openHistoryDialog);
+
     // 1. Add the Help menu to the right of the File menu
     QMenu* helpMenu = menuBar()->addMenu(tr("&Help"));
     QAction* helpAction = helpMenu->addAction(tr("&Nwipe Monitor Help"));
@@ -83,6 +90,8 @@ MonitorWindow::MonitorWindow(
     // Add a Help button/action on the toolbar
     toolbar->addAction(helpAction);
     toolbar->addSeparator();
+
+    toolbar->addAction(historyAction);
 
     m_pinTooltipAction = toolbar->addAction("Pin Tooltip");
     m_pinTooltipAction->setCheckable(true);
@@ -204,6 +213,7 @@ MonitorWindow::MonitorWindow(
 
     rebuildServerGrid(servers);
     updatePollingStateForHosts();
+    initDatabaseOnStartup();
 }
 
 MonitorWindow::~MonitorWindow() {
@@ -274,12 +284,24 @@ void MonitorWindow::openManageServersDialog() {
 }
 
 void MonitorWindow::openPreferencesDialog() {
-    PreferencesDialog dlg(m_flashSwapServers, this);
+    QSettings settings;
+    const QString currentDbPath = settings.value("database/path").toString();
+    const QString currentPdfDir = settings.value("database/pdf_archive_dir").toString();
+
+    PreferencesDialog dlg(m_flashSwapServers, currentDbPath, currentPdfDir, this);
     if (dlg.exec() == QDialog::Accepted) {
         m_flashSwapServers = dlg.flashSwapServers();
-        QSettings settings;
+        const QString newDbPath = dlg.databasePath();
+        const QString newPdfDir = dlg.pdfArchiveDir();
+
         settings.setValue("preferences/flash_swap_servers", m_flashSwapServers);
+        settings.setValue("database/path", newDbPath);
+        settings.setValue("database/pdf_archive_dir", newPdfDir);
         applySwapColorState();
+
+        if (!newDbPath.isEmpty() && newDbPath != m_db.databasePath()) {
+            openConfiguredDatabase(newDbPath, false);
+        }
     }
 }
 
@@ -587,4 +609,79 @@ void MonitorWindow::refreshDetailBar() {
 void MonitorWindow::onShowHelp() {
     HelpDialog dialog(this);
     dialog.exec();
+}
+
+void MonitorWindow::initDatabaseOnStartup() {
+    QSettings settings;
+    const QString dbPath = settings.value("database/path").toString().trimmed();
+    const QString pdfDir = settings.value("database/pdf_archive_dir").toString().trimmed();
+
+    if (dbPath.isEmpty() || pdfDir.isEmpty()) {
+        const auto choice = QMessageBox::question(
+            this,
+            tr("Database Storage Not Configured"),
+                                                  tr("The wipe history database and PDF archive folder have not been configured yet.\n\n"
+                                                  "Would you like to open Preferences now to choose where to store them?"),
+                                                  QMessageBox::Yes | QMessageBox::No,
+                                                  QMessageBox::Yes
+        );
+        if (choice == QMessageBox::Yes) {
+            openPreferencesDialog();
+        }
+        return;
+    }
+
+    openConfiguredDatabase(dbPath, true);
+}
+
+bool MonitorWindow::openConfiguredDatabase(const QString& dbPath, bool allowPrompt) {
+    if (dbPath.trimmed().isEmpty()) {
+        return false;
+    }
+
+    const QFileInfo fi(dbPath);
+    if (!fi.exists() && allowPrompt) {
+        QMessageBox msgBox(this);
+        msgBox.setWindowTitle(tr("Database Not Found"));
+        msgBox.setText(tr("The configured database file does not exist:\n%1").arg(dbPath));
+        msgBox.setInformativeText(tr("Would you like to create a new database here, or choose a different location?"));
+        QAbstractButton* createBtn = msgBox.addButton(tr("Create New Here"), QMessageBox::AcceptRole);
+        QAbstractButton* prefsBtn = msgBox.addButton(tr("Open Preferences..."), QMessageBox::ActionRole);
+        msgBox.addButton(tr("Skip for Now"), QMessageBox::RejectRole);
+        msgBox.exec();
+
+        if (msgBox.clickedButton() == prefsBtn) {
+            openPreferencesDialog();
+            return m_db.isOpen();
+        }
+        if (msgBox.clickedButton() != createBtn) {
+            return false;
+        }
+    }
+
+    QString err;
+    if (!m_db.openDatabase(dbPath, &err)) {
+        QMessageBox::warning(
+            this,
+            tr("Database Error"),
+                             tr("Failed to open SQLite database:\n%1\n\nError: %2").arg(dbPath, err)
+        );
+        return false;
+    }
+    return true;
+}
+
+void MonitorWindow::openHistoryDialog() {
+    QSettings settings;
+    const QString dbPath = settings.value("database/path").toString().trimmed();
+    const QString pdfDir = settings.value("database/pdf_archive_dir").toString().trimmed();
+
+    if (!m_db.isOpen()) {
+        if (dbPath.isEmpty() || !openConfiguredDatabase(dbPath, true)) {
+            return;
+        }
+    }
+
+    HistoryDialog dlg(&m_db, pdfDir, this);
+    dlg.exec();
 }
