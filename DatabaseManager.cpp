@@ -369,8 +369,8 @@ WipeRecord DatabaseManager::parsePdfFile(const QString& pdfFilePath) {
         rec.serverUuid = captureFirst(fileName, rxUuid);
         rec.serverSerial = captureFirst(fileName, rxHostSn);
     } else {
-        static const QRegularExpression rxModel(R"(_Model_(.+?)__Serial_)");
-        static const QRegularExpression rxSerial(R"(__Serial_(.+?)_device_)");
+        static const QRegularExpression rxModel(R"(_Model_(.+?)_{1,2}Serial_)");
+        static const QRegularExpression rxSerial(R"(_{1,2}Serial_(.+?)(?:_device_|\.pdf$))", QRegularExpression::CaseInsensitiveOption);
         rec.diskModel = captureFirst(fileName, rxModel).replace('_', ' ');
         rec.diskSerial = captureFirst(fileName, rxSerial);
     }
@@ -408,6 +408,9 @@ WipeRecord DatabaseManager::parsePdfFile(const QString& pdfFilePath) {
             if (rec.diskModel.isEmpty()) {
                 static const QRegularExpression rxBodyModel(R"((?:Disk\s+Model|Make/Model)\s*:\s*([^\r\n]+))", QRegularExpression::CaseInsensitiveOption);
                 rec.diskModel = captureFirst(page1, rxBodyModel);
+                static const QRegularExpression rxTrailingSerial(R"(\s*(?:Disk\s+S/N|S/N|Serial)\s*:.*$)", QRegularExpression::CaseInsensitiveOption);
+                rec.diskModel.remove(rxTrailingSerial);
+                rec.diskModel = rec.diskModel.trimmed();
             }
             if (rec.diskSerial.isEmpty() || rec.diskSerial.compare("Unknown", Qt::CaseInsensitive) == 0) {
                 static const QRegularExpression rxBodySerial(R"((?:Disk\s+S/N|Serial)\s*:\s*([A-Za-z0-9\-_]+))", QRegularExpression::CaseInsensitiveOption);
