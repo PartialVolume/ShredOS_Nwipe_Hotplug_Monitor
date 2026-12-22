@@ -1,9 +1,10 @@
 <p align="center">
 <img src=https://github.com/PartialVolume/ShredOS_Nwipe_Hotplug_Monitor/blob/main/assets/nwipe-monitor.png>
 </p>
-## Purpose
 
 **STATUS - CURRENTLY IN DEVELOPMENT** Only use for review, testing and submitting issues and suggestions
+
+## Purpose
 
 **ShredOS/Nwipe HotPlug Monitor** is a desktop monitoring utility built with Qt6 and C++ for tracking multiple systems running the **ShredOS Parallel Nwipe Manager** (`hotplug.c`) over HTTP (`/api/status`). When managing a bank of erasure nodes or hotplug drive enclosures, operators need an immediate, at-a-glance view of which machines are actively wiping drives, which are idle, and which have completed drives ready to swap.
 
