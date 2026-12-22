@@ -125,7 +125,8 @@ HistoryDialog::HistoryDialog(
     actionRow->setSpacing(10);
 
     m_summaryLabel = new QLabel(this);
-    m_summaryLabel->setStyleSheet("color: #cbd5e1; font-weight: bold;");
+    m_summaryLabel->setTextFormat(Qt::RichText);
+    m_summaryLabel->setStyleSheet("color: #1e293b; font-weight: bold;");
 
     m_moveFilesCheck = new QCheckBox(tr("Move PDFs instead of copy"), this);
     m_moveFilesCheck->setChecked(false);
@@ -391,7 +392,10 @@ void HistoryDialog::updateSummaryLabel() {
     const int aborted = m_db->countByStatus(QStringLiteral("ABORTED"));
 
     m_summaryLabel->setText(
-        tr("Total Records: %1  |  Erased: %2  |  Failed: %3  |  Aborted: %4")
+        tr("<b>Total Records: %1</b>  |  "
+        "<span style='color:#15803d; font-weight:bold;'>Erased: %2</span>  |  "
+        "<span style='color:#b91c1c; font-weight:bold;'>Failed: %3</span>  |  "
+        "<span style='color:#b91c1c; font-weight:bold;'>Aborted: %4</span>")
         .arg(total)
         .arg(erased)
         .arg(fail)
