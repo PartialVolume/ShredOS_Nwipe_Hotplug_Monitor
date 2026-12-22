@@ -34,11 +34,13 @@ QDateTime extractTimestampFromFilename(const QString& fileName) {
 QString guessDiskMakeFromModel(const QString& model) {
     const QString up = model.trimmed().toUpper();
     if (up.isEmpty()) return {};
-    if (up.startsWith("ST")) return "Seagate";
+    if (up.startsWith("SEAGATE") || up.startsWith("ST")) return "Seagate";
     if (up.startsWith("WD") || up.startsWith("WDC")) return "Western Digital";
     if (up.startsWith("SAMSUNG") || up.startsWith("MZ-")) return "Samsung";
     if (up.startsWith("TOSHIBA") || up.startsWith("MG0") || up.startsWith("DT0")) return "Toshiba";
     if (up.startsWith("HGST") || up.startsWith("HUS") || up.startsWith("HTS")) return "HGST";
+    if (up.startsWith("IBM") || up.startsWith("DDRS")) return "IBM";
+    if (up.startsWith("FUJITSU") || up.startsWith("MAP3") || up.startsWith("MAJ3")) return "Fujitsu";
     if (up.startsWith("CT") || up.startsWith("CRUCIAL") || up.startsWith("MT")) return "Crucial";
     if (up.startsWith("INTEL") || up.startsWith("SSDSC")) return "Intel";
     if (up.startsWith("KINGSTON") || up.startsWith("SA400")) return "Kingston";
