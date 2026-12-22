@@ -19,6 +19,7 @@
 #include <QMessageBox>
 #include <QProgressBar>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QTableWidget>
 #include <QTableWidgetItem>
 #include <QUrl>
@@ -39,6 +40,23 @@ enum ColumnIndex {
     ColDiskPdf,
     ColCount
 };
+
+QString extractPdfDisplayTimestamp(const QString& relPath) {
+    const QString fileName = QFileInfo(relPath).fileName();
+    static const QRegularExpression rxTimestamp(
+        QStringLiteral(R"((\d{4}-\d{2}-\d{2})-(\d{2})-(\d{2})-(\d{2}))")
+    );
+    const QRegularExpressionMatch match = rxTimestamp.match(fileName);
+    if (match.hasMatch()) {
+        return QStringLiteral("%1 %2:%3:%4").arg(
+            match.captured(1),
+            match.captured(2),
+            match.captured(3),
+            match.captured(4)
+        );
+    }
+    return fileName; // Fallback if filename has no matching timestamp
+}
 
 } // namespace
 
@@ -457,7 +475,7 @@ void HistoryDialog::refreshTable() {
         m_table->setItem(row, ColStatus, statusItem);
 
         auto* sysItem = new QTableWidgetItem(
-            r.sysPdfRelPath.isEmpty() ? QString() : QFileInfo(r.sysPdfRelPath).fileName()
+            r.sysPdfRelPath.isEmpty() ? QString() : extractPdfDisplayTimestamp(r.sysPdfRelPath)
         );
         if (!r.sysPdfRelPath.isEmpty()) {
             sysItem->setForeground(QColor("#60a5fa"));
@@ -466,7 +484,7 @@ void HistoryDialog::refreshTable() {
         m_table->setItem(row, ColSysPdf, sysItem);
 
         auto* diskItem = new QTableWidgetItem(
-            r.diskPdfRelPath.isEmpty() ? QString() : QFileInfo(r.diskPdfRelPath).fileName()
+            r.diskPdfRelPath.isEmpty() ? QString() : extractPdfDisplayTimestamp(r.diskPdfRelPath)
         );
         if (!r.diskPdfRelPath.isEmpty()) {
             diskItem->setForeground(QColor("#60a5fa"));
