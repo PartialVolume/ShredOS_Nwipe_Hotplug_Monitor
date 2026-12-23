@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(nwipe_grid_cpp LANGUAGES CXX)
+project(nwipe_monitor LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -20,7 +20,7 @@ if(NOT POPPLER_QT6_FOUND)
     find_package(Poppler REQUIRED COMPONENTS Qt6)
 endif()
 
-add_executable(nwipe_grid_cpp
+add_executable(nwipe_monitor
     main.cpp
     ServerModel.h
     ServerModel.cpp
@@ -47,13 +47,14 @@ add_executable(nwipe_grid_cpp
     resources.qrc
 )
 
-target_link_libraries(nwipe_grid_cpp PRIVATE
+target_link_libraries(nwipe_monitor PRIVATE
     Qt6::Widgets
     Qt6::Network
-    Qt6::Sql)
+    Qt6::Sql
+)
 
 if(TARGET PkgConfig::POPPLER_QT6)
-    target_link_libraries(nwipe_grid_cpp PRIVATE PkgConfig::POPPLER_QT6)
+    target_link_libraries(nwipe_monitor PRIVATE PkgConfig::POPPLER_QT6)
 else()
-    target_link_libraries(nwipe_grid_cpp PRIVATE Poppler::Qt6)
+    target_link_libraries(nwipe_monitor PRIVATE Poppler::Qt6)
 endif()
