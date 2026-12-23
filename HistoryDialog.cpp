@@ -27,19 +27,19 @@
 
 namespace {
 
-enum ColumnIndex {
-    ColTimestamp = 0,
-    ColServerName,
-    ColServerUuidSerial,
-    ColDiskMake,
-    ColDiskModel,
-    ColDiskSerial,
-    ColCapacity,
-    ColStatus,
-    ColSysPdf,
-    ColDiskPdf,
-    ColCount
-};
+    enum ColumnIndex {
+        ColTimestamp = 0,
+        ColDiskMake,
+        ColDiskModel,
+        ColDiskSerial,
+        ColCapacity,
+        ColStatus,
+        ColSysPdf,
+        ColDiskPdf,
+        ColServerName,
+        ColServerUuidSerial,
+        ColCount
+    };
 
 QString extractPdfDisplayTimestamp(const QString& relPath) {
     const QString fileName = QFileInfo(relPath).fileName();
@@ -169,15 +169,15 @@ HistoryDialog::HistoryDialog(
     m_table->setColumnCount(ColCount);
     m_table->setHorizontalHeaderLabels({
         tr("Timestamp (UTC)"),
-        tr("Server"),
-        tr("Server UUID / Serial"),
         tr("Disk Make"),
         tr("Disk Model"),
         tr("Disk Serial"),
         tr("Size"),
         tr("Status"),
         tr("System Audit PDF"),
-        tr("Disk Wipe PDF")
+        tr("Disk Wipe PDF"),
+        tr("Server"),
+        tr("Server UUID / Serial")
     });
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
